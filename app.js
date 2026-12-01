@@ -5,16 +5,16 @@
 'use strict';
 
 const SLIDE_TITLES = [
-  'Capa Oficial (Etapas 1–11)',
-  'PARTE 1 (Etapa 1): Semicírculo via Pitágoras',
-  'PARTE 1 (Etapas 2–3): Rotação 360° e Área A(x)',
-  'PARTE 2 (Etapas 4–7): Riemann até Integral Definida',
-  'PARTE 2 (Etapa 8): Cálculo da Esfera Externa (V_R)',
-  'PARTE 3 (Etapas 9–10): Esfera Interna / Miolo (V_r)',
-  'PARTE 4: Casca Concêntrica no ℝ³',
-  'PARTE 4: Região Plana ℛ e Revolução da Casca',
-  'PARTE 4: Modelagem no GeoGebra (R=5, r=3)',
-  'PARTE 4 (Etapa 11): Subtração V_R − V_r → V_casca',
+  'Capa Oficial (Desenvolvimento do Caderno + Aplicações)',
+  '1º Passo (1/5): Pitágoras e Função Geradora y = √(R²−x²)',
+  '1º Passo (2/5): Rotação 360° (Eixo z) e Área A(x)',
+  '1º Passo (3/5): Comprimento 2R, Cilindro ΔVᵢ e Somatório Σ',
+  '1º Passo (4/5): Riemann (n→∞), Integral Definida e Primitiva',
+  '1º Passo (5/5): TFC, MMC e Prova V_R = (4/3)πR³',
+  '2º Passo: Esfera Interna / Miolo (Raio r) e V_r',
+  '3º Passo: Casca V_R − V_r e Discos vs. Arruelas',
+  '4º Passo (1/2): Exemplo no GeoGebra (R=5, r=3) e Validação',
+  '4º Passo (2/2): Plotagem Oficial no GeoGebra (R=5, r=3)',
   'APLICAÇÕES: Problema 1 — Bola de Chocolate (ENEM)',
   'APLICAÇÕES: Problema 1 — Resolução, SI e Massa',
   'APLICAÇÕES: Problema 2 — Reservatório e Pitágoras',
@@ -249,8 +249,8 @@ function resizeStage(st) {
 const SCENES = {
   2: slide => buildRevolution(slide, 'container-3d-single-rev', 'single'),
   3: buildDisks,
-  7: slide => buildRevolution(slide, 'container-3d-s1', 'shell'),
-  9: buildShellCut,
+  7: buildShellCut,
+  8: slide => buildRevolution(slide, 'container-3d-s1', 'shell'),
   10: buildFloat,
   11: buildFloatSlider,
   12: buildTank,
@@ -258,16 +258,16 @@ const SCENES = {
 };
 
 function activateScene(i) {
-  if (i === 1) drawWhyIsolateY();
+  const now = performance.now();
+  if (i === 1) drawWhyIsolateY(now);
   if (i === 2) {
-    drawRegion2D('canvas-2d-sphere-rev', false);
+    drawRegion2D('canvas-2d-sphere-rev', false, now);
     resetRevolution('single', false);
   }
-  if (i === 3) drawRiemann2D();
-  if (i === 5) drawInnerCompare();
-  if (i === 6) drawShellR3();
-  if (i === 7) {
-    drawRegion2D('canvas-2d-s1', true);
+  if (i === 4) drawRiemann2D(now);
+  if (i === 6) drawInnerCompare(now);
+  if (i === 8) {
+    drawRegion2D('canvas-2d-s1', true, now);
     resetRevolution('shell', false);
   }
   if (!SCENES[i] || typeof THREE === 'undefined') return;
@@ -276,134 +276,85 @@ function activateScene(i) {
 }
 
 /* ==========================================================================
-   SLIDE 1 — ETAPA 1: CONSTRUIR SEMICÍRCULO VIA PITÁGORAS
+   SLIDE 1 — 1º PASSO (1/5): SEMICÍRCULO VIA PITÁGORAS (LOOP AUTOMÁTICO)
    ========================================================================== */
 
-function drawWhyIsolateY() {
+function drawWhyIsolateY(now = performance.now()) {
   const canvas = $('canvas-why-y');
   if (!canvas) return;
   const { ctx, width, height } = setupCanvas(canvas);
-  const ox = width * 0.48, oy = whyYMode === 'semi' ? height * 0.50 : height * 0.48;
-  const rad = Math.min(width * 0.30, (height - 150) * 0.38);
-
-  if ($('why-y-status')) {
-    const msgs = {
-      semi: 'Triângulo <strong class="c-amber">x&sup2;+y&sup2;=R&sup2;</strong> &rarr; isolando <strong class="c-cyan">y &ge; 0</strong> surge <strong class="c-cyan">y = &radic;(R&sup2;&minus;x&sup2;)</strong>',
-      'x-axis': 'Circunferência inteira tem 2 imagens (não é função); com <strong class="c-cyan">y=&radic;(R&sup2;&minus;x&sup2;)</strong> girando no <strong class="c-cyan">eixo x</strong>, <strong class="c-amber">y</strong> vira o raio',
-      'sign-plus': 'Escolhendo só a metade superior (<strong class="c-green">y &ge; 0</strong>) temos uma função e o giro 360&deg; não duplica volume.'
-    };
-    $('why-y-status').innerHTML = msgs[whyYMode] || msgs.semi;
-  }
+  const compact = width < 430;
+  const ox = width * 0.5, oy = height * 0.68;
+  const rad = Math.min(width * 0.37, height * 0.48);
 
   ctx.strokeStyle = 'rgba(0, 240, 255, 0.06)'; ctx.lineWidth = 1;
   for (let g = -3; g <= 3; g++) {
-    cLine(ctx, ox + g * rad * 0.4, 16, ox + g * rad * 0.4, height - 62);
-    cLine(ctx, 20, oy + g * rad * 0.4, width - 20, oy + g * rad * 0.4);
+    cLine(ctx, ox + g * rad * 0.4, 14, ox + g * rad * 0.4, height - 18);
+    cLine(ctx, 14, oy + g * rad * 0.4, width - 14, oy + g * rad * 0.4);
   }
 
   ctx.strokeStyle = CYAN; ctx.lineWidth = 1.6;
-  cLine(ctx, ox - rad - 38, oy, ox + rad + 38, oy);
+  cLine(ctx, ox - rad - 24, oy, ox + rad + 24, oy);
   ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)'; ctx.lineWidth = 1.2;
-  cLine(ctx, ox, oy + rad + 20, ox, oy - rad - 26);
+  cLine(ctx, ox, oy + 26, ox, oy - rad - 22);
 
-  if (whyYMode === 'semi') {
-    const grad = ctx.createLinearGradient(0, oy - rad, 0, oy);
-    grad.addColorStop(0, 'rgba(0, 240, 255, 0.34)');
-    grad.addColorStop(1, 'rgba(0, 240, 255, 0.04)');
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(ox, oy, rad, Math.PI, 0); ctx.closePath(); ctx.fill();
+  const grad = ctx.createLinearGradient(0, oy - rad, 0, oy);
+  grad.addColorStop(0, 'rgba(0, 240, 255, 0.34)');
+  grad.addColorStop(1, 'rgba(0, 240, 255, 0.04)');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(ox, oy, rad, Math.PI, 0); ctx.closePath(); ctx.fill();
 
-    ctx.strokeStyle = 'rgba(255, 42, 133, 0.35)'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
-    ctx.beginPath(); ctx.arc(ox, oy, rad, 0, Math.PI); ctx.stroke();
-    ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(255, 42, 133, 0.32)'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.arc(ox, oy, rad, 0, Math.PI); ctx.stroke();
+  ctx.setLineDash([]);
 
-    ctx.strokeStyle = CYAN; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(ox, oy, rad, Math.PI, 0); ctx.stroke();
+  ctx.strokeStyle = CYAN; ctx.lineWidth = 2.8;
+  ctx.beginPath(); ctx.arc(ox, oy, rad, Math.PI, 0); ctx.stroke();
 
-    const ang = 0.72;
-    const px = ox + rad * Math.cos(ang), py = oy - rad * Math.sin(ang);
-    ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.2; cLine(ctx, ox, oy, px, oy);
-    ctx.strokeStyle = AMBER; ctx.lineWidth = 2.4; cLine(ctx, px, oy, px, py);
-    ctx.strokeStyle = AMBER; ctx.lineWidth = 1.4; ctx.strokeRect(px - 9, oy - 9, 9, 9);
-    ctx.strokeStyle = GREEN; ctx.lineWidth = 2.8; cLine(ctx, ox, oy, px, py);
-    cDot(ctx, px, py, 4.5, CYAN);
+  // Movimento suave de P(x, y) no semicírculo (loop automático contínuo)
+  const ang = Math.PI * (0.5 - 0.36 * Math.sin(now * 0.0014));
+  const px = ox + rad * Math.cos(ang), py = oy - rad * Math.sin(ang);
+  const sq = Math.sign(Math.cos(ang) || 1) * 7;
 
-    drawTextAt(ctx, (ox + px) / 2, oy + 14, 'x', '#f8fafc', 12);
-    cPillText(ctx, 'y', px + 11, (oy + py) / 2 + 4, AMBER, 'left');
-    cPillText(ctx, 'R (hip.)', (ox + px) / 2 - 14, (oy + py) / 2 - 6, GREEN, 'center');
-    cPillText(ctx, '(x, y)', px + 8, py - 8, CYAN, 'left');
+  ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.2; cLine(ctx, ox, oy, px, oy);
+  ctx.strokeStyle = AMBER; ctx.lineWidth = 2.4; cLine(ctx, px, oy, px, py);
+  ctx.strokeStyle = AMBER; ctx.lineWidth = 1.2; ctx.strokeRect(px - sq, oy - 7, sq, 7);
+  ctx.strokeStyle = GREEN; ctx.lineWidth = 2.6; cLine(ctx, ox, oy, px, py);
+  cDot(ctx, px, py, 4.5, CYAN);
 
-    cDot(ctx, ox, oy, 4, '#ffffff');
-    cPillText(ctx, 'C(0,0)', ox - 8, oy + 15, '#e2e8f0', 'right');
-    cPillText(ctx, '-R', ox - rad - 10, oy + 15, '#e2e8f0', 'center');
-    cPillText(ctx, '+R', ox + rad + 10, oy + 15, '#e2e8f0', 'center');
-    cPillText(ctx, 'Triângulo: x² + y² = R²', ox, 24, AMBER, 'center');
-    cPillText(ctx, 'Metade superior (y ≥ 0): y = √(R² − x²)', ox, oy - rad - 16, CYAN, 'center');
-  } else if (whyYMode === 'x-axis') {
-    ctx.fillStyle = 'rgba(0, 240, 255, 0.22)';
-    ctx.strokeStyle = CYAN; ctx.lineWidth = 2.8;
-    ctx.beginPath(); ctx.arc(ox, oy, rad, Math.PI, 0); ctx.fill(); ctx.stroke();
+  drawTextAt(ctx, (ox + px) / 2, oy + 14, 'x', '#f8fafc', 11.5);
+  cPillText(ctx, 'y', px + (px >= ox ? 10 : -18), (oy + py) / 2 + 4, AMBER, 'left');
+  cPillText(ctx, 'R', (ox + px) / 2 - (px >= ox ? 10 : -10), (oy + py) / 2 - 6, GREEN, 'center');
+  cPillText(ctx, '(x, y)', Math.min(width - 42, Math.max(42, px + (px >= ox ? 10 : -36))), Math.max(36, py - 10), CYAN, 'center');
 
-    const ux = 0.52, uy = Math.sqrt(1 - ux * ux);
-    const sx = ox + rad * ux, sy = oy - rad * uy, sliceH = rad * uy;
-
-    ctx.strokeStyle = 'rgba(255, 184, 0, 0.7)'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.ellipse(sx, oy, 18, sliceH, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke();
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.ellipse(sx, oy, 18, sliceH, 0, Math.PI / 2, Math.PI * 1.5); ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; cLine(ctx, ox, oy, sx, oy);
-    ctx.strokeStyle = AMBER; ctx.lineWidth = 3; cLine(ctx, sx, oy, sx, sy);
-    cDot(ctx, ox, oy, 3.5, '#ffffff');
-    cDot(ctx, sx, sy, 4.5, AMBER);
-
-    drawTextAt(ctx, ox + rad + 10, oy + 16, 'Eixo x (giro)', CYAN, 11.5);
-    drawTextAt(ctx, (ox + sx) / 2, oy + 16, 'x', '#cbd5e1', 12);
-    cPillText(ctx, 'y = raio da seção', sx + 12, (oy + sy) / 2, AMBER, 'left');
-    cPillText(ctx, 'y = √(R² − x²)', sx - 8, sy - 12, CYAN, 'center');
-  } else {
-    ctx.fillStyle = 'rgba(0, 255, 159, 0.16)';
-    ctx.strokeStyle = GREEN; ctx.lineWidth = 2.8;
-    ctx.beginPath(); ctx.arc(ox, oy, rad, Math.PI, 0); ctx.fill(); ctx.stroke();
-
-    ctx.fillStyle = 'rgba(255, 42, 133, 0.12)';
-    ctx.strokeStyle = MAGENTA; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]);
-    ctx.beginPath(); ctx.arc(ox, oy, rad, 0, Math.PI); ctx.fill(); ctx.stroke();
-    ctx.setLineDash([]);
-
-    cPillText(ctx, 'Círculo inteiro tem 2 imagens (NÃO é função)', ox, 24, '#e2e8f0', 'center');
-    cPillText(ctx, 'y = +√(R² − x²)  [Usada: y ≥ 0]', ox, oy - rad * 0.52, GREEN, 'center');
-    cPillText(ctx, 'y = −√(R² − x²)  [Descartada: duplicaria o giro]', ox, oy + rad * 0.55, '#ff7ab8', 'center');
-  }
-
-  const summary = {
-    semi: 'Pitágoras: x² + y² = R²  ⇒  isolando y ≥ 0 obtemos y = √(R² − x²), com −R ≤ x ≤ R.',
-    'x-axis': 'No giro ao redor do eixo x, a altura y = √(R² − x²) torna-se o raio de cada seção circular.',
-    'sign-plus': 'Escolhendo y ≥ 0 temos uma função real e evitamos dobrar o volume na rotação!'
-  };
-  drawFooterBanner(ctx, width, height, summary[whyYMode]);
+  cDot(ctx, ox, oy, 3.8, '#ffffff');
+  cPillText(ctx, '(0,0)', ox, oy + 15, '#e2e8f0', 'center', 'bold 10px Inter, sans-serif');
+  cPillText(ctx, '-R', ox - rad - 4, oy + 15, '#e2e8f0', 'center', 'bold 10.5px Inter, sans-serif');
+  cPillText(ctx, '+R', ox + rad + 4, oy + 15, '#e2e8f0', 'center', 'bold 10.5px Inter, sans-serif');
+  cPillText(ctx, 'R² = x² + y²  ⇒  y = √(R² − x²)', ox, Math.max(18, oy - rad - 18), CYAN, 'center', compact ? 'bold 10.5px Inter, sans-serif' : 'bold 11.5px Inter, sans-serif');
+  cPillText(ctx, 'y < 0 (metade inferior descartada)', ox, Math.min(height - 14, oy + rad * 0.42), '#ff7ab8', 'center', 'bold 10px Inter, sans-serif');
 }
 
 /* ==========================================================================
    SLIDES 2 & 7 — SEMICÍRCULO / REGIÃO ℛ (2D) E REVOLUÇÃO 360° (3D)
    ========================================================================== */
 
-function drawRegion2D(canvasId = 'canvas-2d-s1', showInner = true) {
+function drawRegion2D(canvasId = 'canvas-2d-s1', showInner = true, now = performance.now()) {
   const canvas = $(canvasId);
   if (!canvas) return;
   const { ctx, width, height } = setupCanvas(canvas);
-  const ox = width / 2, oy = height - (showInner ? 48 : 38);
-  const s = Math.min(width / 14.0, (height - (showInner ? 68 : 54)) / 5.4);
+  const compact = width < 430;
+  const ox = width / 2, oy = height - (showInner ? (compact ? 42 : 48) : (compact ? 30 : 38));
+  const s = Math.min(width / (compact ? 12.2 : 14.0), (height - (showInner ? 56 : 46)) / 5.4);
   const R = 5, r = 3;
   const arc = rad => { ctx.beginPath(); ctx.arc(ox, oy, rad * s, Math.PI, 0); ctx.stroke(); };
 
   ctx.strokeStyle = 'rgba(0, 240, 255, 0.06)'; ctx.lineWidth = 1;
-  for (let x = -6; x <= 6; x++) cLine(ctx, ox + x * s, 10, ox + x * s, oy + 6);
-  for (let y = 0; y <= 6; y++) cLine(ctx, 15, oy - y * s, width - 15, oy - y * s);
+  for (let x = -5; x <= 5; x++) cLine(ctx, ox + x * s, 10, ox + x * s, oy + 6);
+  for (let y = 0; y <= 5; y++) cLine(ctx, 12, oy - y * s, width - 12, oy - y * s);
 
-  ctx.strokeStyle = CYAN; ctx.lineWidth = 1.6; cLine(ctx, 15, oy, width - 15, oy);
-  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2; cLine(ctx, ox, oy + 6, ox, 14);
+  ctx.strokeStyle = CYAN; ctx.lineWidth = 1.6; cLine(ctx, 12, oy, width - 12, oy);
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2; cLine(ctx, ox, oy + 6, ox, 12);
 
   ctx.beginPath();
   ctx.arc(ox, oy, R * s, Math.PI, 0);
@@ -420,78 +371,68 @@ function drawRegion2D(canvasId = 'canvas-2d-s1', showInner = true) {
   ctx.fillStyle = grad;
   ctx.fill();
 
-  ctx.strokeStyle = CYAN; ctx.lineWidth = 2.6; arc(R);
+  ctx.strokeStyle = CYAN; ctx.lineWidth = 2.5; arc(R);
   if (showInner) {
     ctx.strokeStyle = MAGENTA; ctx.lineWidth = 2.2; arc(r);
   }
 
-  const aR = 38 * Math.PI / 180;
-  const rx = ox + R * s * Math.cos(aR), ry = oy - R * s * Math.sin(aR);
-  ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2; cLine(ctx, ox, oy, rx, oy);
-  ctx.strokeStyle = AMBER; ctx.lineWidth = 2.2; cLine(ctx, rx, oy, rx, ry, [4, 3]);
-  ctx.strokeStyle = AMBER; ctx.lineWidth = 1.4; ctx.strokeRect(rx - 8, oy - 8, 8, 8);
-  ctx.strokeStyle = GREEN; ctx.lineWidth = 2.4; cLine(ctx, ox, oy, rx, ry);
-  cDot(ctx, rx, ry, 4.5, CYAN);
-
-  ctx.font = 'bold 11.5px Inter, sans-serif';
-  ctx.fillStyle = '#f8fafc'; ctx.fillText('x', (ox + rx) / 2 - 4, oy - 5);
-  ctx.fillStyle = AMBER; ctx.fillText('y', rx + 6, (oy + ry) / 2 + 4);
-  ctx.fillStyle = GREEN;
-  ctx.fillText(showInner ? 'R = 5' : 'R', ox + 3.8 * s * Math.cos(aR) - 26, oy - 3.8 * s * Math.sin(aR) - 8);
-
-  if (showInner) {
+  // Varredura automática do raio vertical y(x) formando a fatia circular A(x) = πy²
+  const xSweep = 3.7 * Math.sin(now * 0.0014);
+  const yExt = Math.sqrt(Math.max(0, R * R - xSweep * xSweep));
+  const sx = ox + xSweep * s, sy = oy - yExt * s;
+  if (!showInner) {
+    ctx.strokeStyle = 'rgba(255, 184, 0, 0.78)'; ctx.lineWidth = 1.6;
+    ctx.fillStyle = 'rgba(255, 184, 0, 0.22)';
+    ctx.beginPath(); ctx.ellipse(sx, oy, Math.max(7, s * 0.45), yExt * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = AMBER; ctx.lineWidth = 2.6; cLine(ctx, sx, oy, sx, sy);
+    cDot(ctx, sx, sy, 4, AMBER);
+    cPillText(ctx, 'y = raio', Math.min(width - 34, Math.max(34, sx + 8)), Math.max(24, (oy + sy) / 2), AMBER, 'center', 'bold 10px Inter, sans-serif');
+  } else {
+    ctx.strokeStyle = AMBER; ctx.lineWidth = 2.2; cLine(ctx, sx, oy, sx, sy, [4, 3]);
+    cDot(ctx, sx, sy, 4, AMBER);
+    drawTextAt(ctx, ox - 2.4 * s, oy - 3.3 * s, 'ℛ', '#ffffff', 12);
     const ar = 140 * Math.PI / 180;
     const irx = ox + r * s * Math.cos(ar), iry = oy - r * s * Math.sin(ar);
-    ctx.strokeStyle = '#ff70ae'; ctx.lineWidth = 2.2; cLine(ctx, ox, oy, irx, iry);
-    cDot(ctx, irx, iry, 4, MAGENTA);
-    ctx.fillStyle = '#ff70ae';
-    ctx.fillText('r = 3', ox + 1.55 * s * Math.cos(ar) - 24, oy - 1.55 * s * Math.sin(ar) + 14);
-    drawTextAt(ctx, ox - 2.35 * s, oy - 3.3 * s, 'Região Geradora ℛ', '#ffffff', 12);
-  } else {
-    drawTextAt(ctx, ox - 2.2 * s, oy - 3.25 * s, 'y = √(R² − x²)', '#ffffff', 12);
+    ctx.strokeStyle = '#ff70ae'; ctx.lineWidth = 2; cLine(ctx, ox, oy, irx, iry);
+    cDot(ctx, irx, iry, 3.6, MAGENTA);
   }
-  cDot(ctx, ox, oy, 3.5, '#ffffff');
 
-  ctx.save(); ctx.textAlign = 'center'; ctx.font = '600 11px Inter, sans-serif';
+  cDot(ctx, ox, oy, 3.5, '#ffffff');
+  ctx.save(); ctx.textAlign = 'center'; ctx.font = compact ? '600 9.5px Inter, sans-serif' : '600 11px Inter, sans-serif';
   const ticks = showInner
-    ? [[-R, '-R (-5)', CYAN], [-r, '-r (-3)', '#ff70ae'], [0, '0', '#cbd5e1'], [r, 'r (3)', '#ff70ae'], [R, 'R (5)', CYAN]]
+    ? [[-R, '-5', CYAN], [-r, '-3', '#ff70ae'], [0, '0', '#cbd5e1'], [r, '3', '#ff70ae'], [R, '5', CYAN]]
     : [[-R, '-R', CYAN], [0, '0', '#cbd5e1'], [R, 'R', CYAN]];
   ticks.forEach(([val, lbl, col]) => {
     const px = ox + val * s;
-    cDot(ctx, px, oy, 3, col);
+    cDot(ctx, px, oy, 2.8, col);
     ctx.fillStyle = col;
-    ctx.fillText(lbl, px, oy + 14);
+    ctx.fillText(lbl, px, oy + 13);
   });
 
   const drawInterval = (rad, yBar, color, label) => {
     const x1 = ox - rad * s, x2 = ox + rad * s;
-    ctx.strokeStyle = color; ctx.lineWidth = 1.6;
+    ctx.strokeStyle = color; ctx.lineWidth = 1.4;
     cLine(ctx, x1, yBar, x2, yBar);
     cLine(ctx, x1, yBar - 3, x1, yBar + 3);
     cLine(ctx, x2, yBar - 3, x2, yBar + 3);
     ctx.fillStyle = CYBER_BG;
-    ctx.fillRect(ox - 24, yBar - 7, 48, 13);
+    ctx.fillRect(ox - 20, yBar - 6, 40, 12);
     ctx.fillStyle = color;
-    ctx.font = 'bold 10.5px Fira Code, monospace';
-    ctx.fillText(label, ox, yBar + 3.5);
+    ctx.font = 'bold 9.5px Fira Code, monospace';
+    ctx.fillText(label, ox, yBar + 3);
   };
   if (showInner) {
-    drawInterval(r, oy + 26, MAGENTA, '[-r, r]');
-    drawInterval(R, oy + 40, CYAN, '[-R, R]');
+    drawInterval(r, oy + 23, MAGENTA, '[-r, r]');
+    drawInterval(R, oy + 35, CYAN, '[-R, R]');
   } else {
-    drawInterval(R, oy + 28, CYAN, '[-R, R]');
+    drawInterval(R, oy + 24, CYAN, '[-R, R]');
   }
-  ctx.restore();
-
-  ctx.save(); ctx.textAlign = 'right'; ctx.font = 'bold 11px Inter, sans-serif'; ctx.fillStyle = CYAN;
-  ctx.fillText('Eixo x', width - 12, oy - 19);
-  ctx.fillText('(Rotação)', width - 12, oy - 7);
   ctx.restore();
 }
 
 const revStates = {
-  single: { slide: 2, rotating: true, angle: 0.01, hold: 0, r: 0, btnId: 'btn-single-rotate', statusId: 'single-rev-status', doneMsg: 'Esfera Maciça Gerada no ℝ³!' },
-  shell:  { slide: 7, rotating: true, angle: 0.01, hold: 0, r: 2.2, btnId: 'btn-s1-rotate', statusId: 's1-status-desc', doneMsg: 'Casca Esférica Gerada no ℝ³!' }
+  single: { slide: 2, rotating: true, angle: 0.01, hold: 0, r: 0, btnId: 'btn-single-rotate', statusId: 'single-rev-status', doneMsg: 'Esfera no ℝ³ (Eixos x, y, z)' },
+  shell:  { slide: 8, rotating: true, angle: 0.01, hold: 0, r: 2.2, btnId: 'btn-s1-rotate', statusId: 's1-status-desc', doneMsg: 'Casca Gerada no ℝ³!' }
 };
 
 function toggleRev(key) {
@@ -518,6 +459,9 @@ function buildRevolution(slide, containerId, key) {
 
   const axis = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 16, 16), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
   axis.rotation.z = Math.PI / 2;
+  const yAxis = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 11, 12), new THREE.MeshBasicMaterial({ color: 0x00ff9f, transparent: true, opacity: 0.6 }));
+  const zAxis = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 11, 12), new THREE.MeshBasicMaterial({ color: 0xff2a85, transparent: true, opacity: 0.72 }));
+  zAxis.rotation.x = Math.PI / 2;
 
   const shape = new THREE.Shape();
   shape.absarc(0, 0, R, 0, Math.PI, false);
@@ -533,7 +477,7 @@ function buildRevolution(slide, containerId, key) {
 
   const outer = new THREE.Mesh(undefined, new THREE.MeshPhysicalMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.42, roughness: 0.18, side: THREE.DoubleSide }));
   const inner = r > 0 ? new THREE.Mesh(undefined, std({ color: 0xff2a85, emissive: 0x8a0f46, emissiveIntensity: 0.35, transparent: true, opacity: 0.68, side: THREE.DoubleSide })) : null;
-  st.scene.add(axis, plate, outer);
+  st.scene.add(axis, yAxis, zAxis, plate, outer);
   if (inner) st.scene.add(inner);
 
   const sweep = (mesh, rad, phi) => {
@@ -573,24 +517,24 @@ function buildRevolution(slide, containerId, key) {
    SLIDE 3 — SOMA DE RIEMANN 2D E FATIA CILÍNDRICA 3D
    ========================================================================== */
 
-function drawRiemann2D() {
+function drawRiemann2D(now = performance.now()) {
   const canvas = $('canvas-riemann');
-  const slider = $('slider-riemann-n');
-  if (!canvas || !slider) return;
+  if (!canvas) return;
 
-  const n = +slider.value;
-  $('riemann-n-val').textContent = n;
+  const seq = [4, 8, 12, 18, 28, 42, 60, 60];
+  const n = seq[Math.floor((now / 950) % seq.length)];
 
   const { ctx, width, height } = setupCanvas(canvas);
   const R = 5;
-  const s = Math.min((width - 60) / 11, (height - 64) / 5.4);
+  const compact = width < 430;
+  const s = Math.min((width - (compact ? 36 : 60)) / 10.8, (height - (compact ? 48 : 64)) / 5.4);
   const ox = width / 2;
-  const oy = (height + 4.6 * s) / 2;
-  const topY = Math.max(20, oy - 5.3 * s);
+  const oy = (height + 4.4 * s) / 2;
+  const topY = Math.max(16, oy - 5.2 * s);
 
   ctx.strokeStyle = 'rgba(0, 240, 255, 0.06)'; ctx.lineWidth = 1;
   for (let x = -5; x <= 5; x++) cLine(ctx, ox + x * s, topY, ox + x * s, oy + 10);
-  for (let y = 0; y <= 5; y++) cLine(ctx, ox - 5.4 * s, oy - y * s, ox + 5.4 * s, oy - y * s);
+  for (let y = 0; y <= 5; y++) cLine(ctx, ox - 5.2 * s, oy - y * s, ox + 5.2 * s, oy - y * s);
 
   const dx = (2 * R) / n;
   const sampleIdx = Math.floor(n * 0.65);
@@ -606,34 +550,33 @@ function drawRiemann2D() {
     const isSample = i === sampleIdx;
     ctx.fillStyle = isSample ? 'rgba(255, 184, 0, 0.42)' : 'rgba(0, 240, 255, 0.22)';
     ctx.strokeStyle = isSample ? AMBER : 'rgba(0, 240, 255, 0.78)';
-    ctx.lineWidth = isSample ? 2 : 1;
+    ctx.lineWidth = isSample ? 1.8 : 0.9;
     ctx.fillRect(px, oy - ph, pw, ph);
     ctx.strokeRect(px, oy - ph, pw, ph);
 
-    if (isSample) cDot(ctx, ox + xMid * s, oy - ph, 3.5, AMBER);
+    if (isSample) cDot(ctx, ox + xMid * s, oy - ph, 3.2, AMBER);
   }
 
   ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4;
-  cLine(ctx, Math.max(20, ox - 5.6 * s), oy, Math.min(width - 20, ox + 5.6 * s), oy);
+  cLine(ctx, Math.max(14, ox - 5.4 * s), oy, Math.min(width - 14, ox + 5.4 * s), oy);
   cLine(ctx, ox, oy + 8, ox, topY);
 
-  ctx.strokeStyle = CYAN; ctx.lineWidth = 2.6;
+  ctx.strokeStyle = CYAN; ctx.lineWidth = 2.4;
   ctx.beginPath(); ctx.arc(ox, oy, R * s, Math.PI, 0); ctx.stroke();
 
-  ctx.font = 'bold 13px Inter, sans-serif'; ctx.fillStyle = '#cbd5e1';
-  ctx.fillText('-R', ox - R * s - 9, oy + 17);
-  ctx.fillText('0', ox - 3, oy + 17);
-  ctx.fillText('R', ox + R * s - 4, oy + 17);
+  ctx.font = compact ? 'bold 10.5px Inter, sans-serif' : 'bold 13px Inter, sans-serif';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText('-R', ox - R * s - 6, oy + 14);
+  ctx.fillText('0', ox - 3, oy + 14);
+  ctx.fillText('R', ox + R * s - 4, oy + 14);
 
-  const sx = ox + (-R + (sampleIdx + 0.5) * dx) * s;
-  const sy = oy - Math.sqrt(Math.max(0, R * R - Math.pow(-R + (sampleIdx + 0.5) * dx, 2))) * s;
-  ctx.fillStyle = AMBER;
-  ctx.fillText('y(xᵢ)', sx + 6, Math.max(topY + 12, sy - 6));
-  ctx.fillText(`Δx = ${fmt(dx, 2)}`, Math.min(width - 88, sx - 12), oy + 17);
+  cPillText(ctx, `n = ${n}   •   Δx = 2R/${n} = ${fmt(dx, 2)} → 0`, ox, Math.max(14, topY - 2), n >= 42 ? GREEN : CYAN, 'center', 'bold 10.5px Inter, sans-serif');
 
   const exact = (4 / 3) * Math.PI * Math.pow(R, 3);
-  $('riemann-status').innerHTML =
-    `n = <strong class="c-cyan">${n}</strong> | Δx = <strong class="c-cyan">${fmt(dx, 2)}</strong> | Soma Vₙ ≈ <strong class="c-amber">${fmt(sumVol, 2)}</strong> | Exato = <strong class="c-green">${fmt(exact, 2)}</strong>`;
+  if ($('riemann-status')) {
+    $('riemann-status').innerHTML =
+      `n = <strong class="c-cyan">${n}</strong> | Δx = <strong class="c-amber">${fmt(dx, 2)}</strong> | Vₙ ≈ <strong class="c-amber">${fmt(sumVol, 1)}</strong> (Exato: <strong class="c-green">${fmt(exact, 1)}</strong>)`;
+  }
 }
 
 function buildDisks(slide) {
@@ -675,90 +618,81 @@ function buildDisks(slide) {
     [disk, rimOuter].forEach(m => { m.position.x = x; m.scale.set(1, ro, ro); });
 
     const X = (x / R) * 5;
-    posText.textContent = `x = ${fmt(X)}`;
+    if (posText) posText.textContent = `x = ${fmt(X)}`;
     const areaExt = Math.PI * (25 - X * X);
-    areaText.textContent = `π(25 − x²) ≈ ${fmt(areaExt)}`;
+    if (areaText) areaText.textContent = `π(R² − x²) ≈ ${fmt(areaExt)}`;
   };
   return st;
 }
 
 /* ==========================================================================
-   SLIDE 5 — ETAPAS 9 & 10: ANALOGIA EXTERNA (R) vs INTERNA (r)
+   SLIDE 6 — 2º PASSO: ESFERA INTERNA / MIOLO (RAIO r) — LOOP AUTOMÁTICO
    ========================================================================== */
 
-function drawInnerCompare() {
+function drawInnerCompare(now = performance.now()) {
   const canvas = $('canvas-inner-compare');
   if (!canvas) return;
   const { ctx, width, height } = setupCanvas(canvas);
-
-  if ($('inner-compare-status')) {
-    const msgs = {
-      compare: 'Mesmo método integral: trocamos <strong class="c-cyan">R</strong> em [-R, R] por <strong class="c-magenta">r</strong> em [-r, r].',
-      sections: 'Seções circulares análogas: externa <strong class="c-cyan">A(x) = &pi;(R&sup2;&minus;x&sup2;)</strong> | interna <strong class="c-magenta">A(x) = &pi;(r&sup2;&minus;x&sup2;)</strong>.',
-      ready: 'Pronto para a Etapa 11: <strong class="c-cyan">V_R = (4/3)&pi;R&sup3;</strong> menos <strong class="c-magenta">V_r = (4/3)&pi;r&sup3;</strong>!'
-    };
-    $('inner-compare-status').innerHTML = msgs[innerMode] || msgs.compare;
-  }
+  const compact = width < 430;
 
   ctx.strokeStyle = 'rgba(0, 240, 255, 0.05)'; ctx.lineWidth = 1;
-  for (let gx = 24; gx < width; gx += 40) cLine(ctx, gx, 16, gx, height - 60);
-  for (let gy = 24; gy < height - 56; gy += 40) cLine(ctx, 16, gy, width - 16, gy);
+  for (let gx = 20; gx < width; gx += 36) cLine(ctx, gx, 14, gx, height - 14);
+  for (let gy = 20; gy < height - 14; gy += 36) cLine(ctx, 14, gy, width - 14, gy);
 
-  const cy = height * 0.46;
-  const radR = Math.min(width * 0.165, height * 0.27);
-  const radr = radR * 0.62;
-  const xL = width * 0.27, xR = width * 0.73;
+  const cx = width * 0.5, cy = height * 0.46;
+  const radR = Math.min(width * 0.34, height * 0.30);
+  const radr = radR * 0.6;
 
-  // Esfera Externa (R)
-  const gExt = ctx.createRadialGradient(xL - radR * 0.3, cy - radR * 0.3, 4, xL, cy, radR);
-  gExt.addColorStop(0, 'rgba(0, 240, 255, 0.45)');
-  gExt.addColorStop(1, 'rgba(0, 240, 255, 0.08)');
-  ctx.fillStyle = gExt; ctx.strokeStyle = CYAN; ctx.lineWidth = 2.6;
-  ctx.beginPath(); ctx.arc(xL, cy, radR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Animação suave: exibe esfera externa R, cavidade interna r e fatia pulsante
+  const phase = Math.sin(now * 0.0015);
+  const sliceX = phase * (radR * 0.85);
+  const hExt = Math.sqrt(Math.max(2, radR * radR - sliceX * sliceX));
+  const insideCore = Math.abs(sliceX) < radr;
+  const hInt = insideCore ? Math.sqrt(Math.max(2, radr * radr - sliceX * sliceX)) : 0;
 
-  if (innerMode === 'sections') {
-    const sliceX = xL + radR * 0.38;
-    const hSlice = Math.sqrt(Math.max(4, radR * radR - Math.pow(radR * 0.38, 2)));
-    ctx.strokeStyle = AMBER; ctx.lineWidth = 2.2;
-    ctx.fillStyle = 'rgba(255, 184, 0, 0.28)';
-    ctx.beginPath(); ctx.ellipse(sliceX, cy, 13, hSlice, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    cPillText(ctx, 'A(x) = π(R² − x²)', xL, cy + radR + 24, AMBER, 'center');
-  } else {
-    cLine(ctx, xL, cy, xL + radR, cy); cDot(ctx, xL, cy, 4, '#ffffff');
-    drawTextAt(ctx, xL + radR * 0.46, cy - 8, 'R', '#ffffff', 13);
-    cPillText(ctx, innerMode === 'ready' ? 'V_R = (4/3)πR³' : 'Intervalo [-R, R]', xL, cy + radR + 24, CYAN, 'center');
+  ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
+  ctx.strokeStyle = CYAN; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(cx, cy, radR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255, 42, 133, 0.24)';
+  ctx.strokeStyle = MAGENTA; ctx.lineWidth = 2.2; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.arc(cx, cy, radr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Eixo x horizontal
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)'; ctx.lineWidth = 1.2;
+  cLine(ctx, cx - radR - 18, cy, cx + radR + 18, cy);
+
+  // Fatia transversal móvel
+  ctx.fillStyle = 'rgba(255, 184, 0, 0.22)';
+  ctx.strokeStyle = AMBER; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(cx + sliceX, cy, 9, hExt, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  if (insideCore) {
+    ctx.fillStyle = CYBER_BG;
+    ctx.strokeStyle = MAGENTA; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.ellipse(cx + sliceX, cy, 6, hInt, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
-  cPillText(ctx, 'EXTERNA (Etapa 8)', xL, cy - radR - 18, CYAN, 'center', 'bold 10.5px Fira Code, monospace');
 
-  drawTextAt(ctx, width * 0.5, cy + 8, innerMode === 'ready' ? '−' : '⇒', innerMode === 'ready' ? MAGENTA : AMBER, 26);
+  cDot(ctx, cx, cy, 3.6, '#ffffff');
+  cPillText(ctx, 'R', cx + radR * 0.72, cy - radR * 0.72, CYAN, 'center');
+  cPillText(ctx, 'r', cx - radr * 0.65, cy - radr * 0.65, '#ff70ae', 'center');
+  cPillText(ctx, 'Externa V_R  vs  Miolo V_r', cx, Math.max(18, cy - radR - 18), GREEN, 'center', compact ? 'bold 10px Inter, sans-serif' : 'bold 11.5px Inter, sans-serif');
+  cPillText(
+    ctx,
+    insideCore ? 'Em [-r, r]: existe miolo interno r' : 'Nas pontas [-R, -r] e [r, R]: apenas esfera R',
+    cx,
+    Math.min(height - 16, cy + radR + 22),
+    insideCore ? '#ff70ae' : AMBER,
+    'center',
+    compact ? 'bold 10px Inter, sans-serif' : 'bold 11px Inter, sans-serif'
+  );
 
-  // Esfera Interna (r)
-  const gInt = ctx.createRadialGradient(xR - radr * 0.25, cy - radr * 0.25, 3, xR, cy, radr);
-  gInt.addColorStop(0, 'rgba(255, 42, 133, 0.5)');
-  gInt.addColorStop(1, 'rgba(255, 42, 133, 0.12)');
-  ctx.fillStyle = gInt; ctx.strokeStyle = MAGENTA; ctx.lineWidth = 2.6;
-  ctx.beginPath(); ctx.arc(xR, cy, radr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-  if (innerMode === 'sections') {
-    const sliceX2 = xR + radr * 0.38;
-    const hSlice2 = Math.sqrt(Math.max(4, radr * radr - Math.pow(radr * 0.38, 2)));
-    ctx.strokeStyle = AMBER; ctx.lineWidth = 2.2;
-    ctx.fillStyle = 'rgba(255, 184, 0, 0.3)';
-    ctx.beginPath(); ctx.ellipse(sliceX2, cy, 10, hSlice2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    cPillText(ctx, 'A(x) = π(r² − x²)', xR, cy + radR + 24, AMBER, 'center');
-  } else {
-    cLine(ctx, xR, cy, xR + radr, cy); cDot(ctx, xR, cy, 3.8, '#ffffff');
-    drawTextAt(ctx, xR + radr * 0.48, cy - 8, 'r', '#ff70ae', 13);
-    cPillText(ctx, innerMode === 'ready' ? 'V_r = (4/3)πr³' : 'Intervalo [-r, r]', xR, cy + radR + 24, '#ff70ae', 'center');
+  if ($('inner-compare-status')) {
+    $('inner-compare-status').innerHTML = insideCore
+      ? 'Miolo <strong class="c-magenta">[-r, r]</strong>: A(x) = &pi;(r&sup2;&minus;x&sup2;) &rarr; <strong class="c-magenta">V_r = (4/3)&pi;r&sup3;</strong>'
+      : 'Pontas <strong class="c-cyan">[-R, -r] &cup; [r, R]</strong>: apenas disco externo (<strong class="c-cyan">R</strong>)';
   }
-  cPillText(ctx, 'INTERNA (Etapas 9–10)', xR, cy - radR - 18, '#ff70ae', 'center', 'bold 10.5px Fira Code, monospace');
-
-  const summary = {
-    compare: 'Construção idêntica: trocamos R por r (sem repetir a teoria).',
-    sections: 'Em cada posição x ∈ [-r, r], o corte circular vale A(x) = π(r² − x²).',
-    ready: 'Etapa 11 (Slide 9): V_casca = V_R − V_r = (4/3)π(R³ − r³).'
-  };
-  drawFooterBanner(ctx, width, height, summary[innerMode], 'rgba(255, 42, 133, 0.45)');
 }
 
 /* ==========================================================================
@@ -1060,6 +994,15 @@ function renderMath(attempt = 1) {
   });
 }
 
+function tick2DLoop(now) {
+  requestAnimationFrame(tick2DLoop);
+  if (current === 1) drawWhyIsolateY(now);
+  else if (current === 2) drawRegion2D('canvas-2d-sphere-rev', false, now);
+  else if (current === 4) drawRiemann2D(now);
+  else if (current === 6) drawInnerCompare(now);
+  else if (current === 8) drawRegion2D('canvas-2d-s1', true, now);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   $('btn-prev').addEventListener('click', () => goToSlide(current - 1));
   $('btn-next').addEventListener('click', () => goToSlide(current + 1));
@@ -1069,8 +1012,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (floatSlicePlane) floatSlicePlane.constant = sliceZ(+e.target.value);
   });
 
-  $('slider-riemann-n')?.addEventListener('input', drawRiemann2D);
-
   window.addEventListener('keydown', e => {
     if (e.target.matches('input, textarea') || !KEYS[e.key]) return;
     e.preventDefault();
@@ -1078,15 +1019,16 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   window.addEventListener('resize', () => {
-    if (current === 1) drawWhyIsolateY();
-    if (current === 2) drawRegion2D('canvas-2d-sphere-rev', false);
-    if (current === 3) drawRiemann2D();
-    if (current === 5) drawInnerCompare();
-    if (current === 6) drawShellR3();
-    if (current === 7) drawRegion2D('canvas-2d-s1', true);
+    const now = performance.now();
+    if (current === 1) drawWhyIsolateY(now);
+    if (current === 2) drawRegion2D('canvas-2d-sphere-rev', false, now);
+    if (current === 4) drawRiemann2D(now);
+    if (current === 6) drawInnerCompare(now);
+    if (current === 8) drawRegion2D('canvas-2d-s1', true, now);
     resizeStage(stages[current]);
   });
 
   renderMath();
   goToSlide(0);
+  requestAnimationFrame(tick2DLoop);
 });
