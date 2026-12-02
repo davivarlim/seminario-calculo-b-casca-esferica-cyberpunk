@@ -20,7 +20,7 @@ const SLIDE_TITLES = [
   'APLICAÇÕES: Problema 2 — Reservatório e Pitágoras',
   'APLICAÇÕES: Problema 2 — Integral Externa (R=2,5 m)',
   'APLICAÇÕES: Problema 2 — Integral Interna e Concreto',
-  'APLICAÇÕES: Viabilidade e Limitações do Modelo',
+  'APLICAÇÕES: Limitações do Modelo Contínuo',
   'APLICAÇÕES: Reservatório no GeoGebra (2×2)',
   'Encerramento: Resumo das Etapas e Arguição'
 ];
